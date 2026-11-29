@@ -1,6 +1,8 @@
 import ExpoModulesCore
 import MediaPlayer
 import AVFoundation
+import SDWebImage
+import SDWebImageSVGCoder
 
 /**
  * Expo Media Control Module for iOS
@@ -852,7 +854,7 @@ public class ExpoMediaControlModule: Module {
     do {
       let (data, _) = try await URLSession.shared.data(from: url)
       
-      if let image = UIImage(data: data) {
+      if let image = UIImage(data: data) ?? decodeSVGArtwork(data) {
         let artwork = MPMediaItemArtwork(boundsSize: image.size) { size in
           return image
         }
@@ -883,6 +885,7 @@ public class ExpoMediaControlModule: Module {
     // Try to load from file system
     if FileManager.default.fileExists(atPath: imagePath) {
       image = UIImage(contentsOfFile: imagePath)
+        ?? FileManager.default.contents(atPath: imagePath).flatMap(decodeSVGArtwork)
     } else {
       // Try to load from app bundle
       image = UIImage(named: imagePath)
@@ -896,6 +899,33 @@ public class ExpoMediaControlModule: Module {
     } else {
       print("❌ Failed to load local artwork: \(imagePath)")
       completion(nil)
+    }
+  }
+
+  /**
+   * Rasterize SVG artwork, which UIImage (ImageIO) can't decode, through SDWebImageSVGCoder
+   * (CoreSVG), the decoder expo-image already ships. A bitmap is used because Now Playing
+   * artwork is handed to the system as an image, not a vector document.
+   *
+   * The vector image is drawn at 1x so the bitmap fits 512 x 512 pixels. The coder's own bitmap
+   * mode (`.decodeThumbnailPixelSize`) renders at the screen scale, 1536 x 1536 on 3x devices.
+   */
+  private func decodeSVGArtwork(_ data: Data) -> UIImage? {
+    guard SDImageSVGCoder.shared.canDecode(from: data),
+          let vector = SDImageSVGCoder.shared.decodedImage(with: data, options: nil),
+          vector.size.width > 0, vector.size.height > 0 else {
+      return nil
+    }
+    let fit = min(512 / vector.size.width, 512 / vector.size.height)
+    let size = CGSize(
+      width: (vector.size.width * fit).rounded(),
+      height: (vector.size.height * fit).rounded()
+    )
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.preferredRange = .standard
+    return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+      vector.draw(in: CGRect(origin: .zero, size: size))
     }
   }
 }
