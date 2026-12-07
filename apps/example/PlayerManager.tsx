@@ -5,6 +5,7 @@ import {
     PlaybackState,
     Command,
     MediaControlEvent,
+    RatingType,
 } from 'expo-media-control';
 import { Platform } from "react-native";
 
@@ -231,6 +232,7 @@ export class PlayerManager {
             album: audio.album,
             albumTrackCount: audio.albumTrackCount,
             trackNumber: audio.trackNumber,
+            rating: { type: RatingType.HEART, value: this.favorites.has(audio.id) },
             artwork: audio.artWork? {
                 uri: audio.artWork,
                 width: 512,
@@ -256,6 +258,8 @@ export class PlayerManager {
     }
 
     private rate: number = 1;
+    /** Ids of the tracks marked as favorite with the heart button */
+    private favorites = new Set<string>();
 
     isPlaying: boolean = false;
     onIsPlayingChanged?: (id: string, isPlaying: boolean) => void;
@@ -340,6 +344,7 @@ export class PlayerManager {
                 Command.SKIP_FORWARD,
                 Command.SKIP_BACKWARD,
                 Command.SEEK,
+                Command.SET_RATING,
             ],
             compactCapabilities: [
                 Command.PREVIOUS_TRACK,
@@ -415,6 +420,7 @@ export class PlayerManager {
                     album: audioItem.album,
                     albumTrackCount: audioItem.albumTrackCount,
                     trackNumber: audioItem.trackNumber,
+                    rating: { type: RatingType.HEART, value: this.favorites.has(audioItem.id) },
                     artwork: audioItem.artWork? {
                         uri: audioItem.artWork,
                         width: 512,
@@ -605,9 +611,25 @@ export class PlayerManager {
                         this.seekTo(event.data.position / seekDuration);
                     }
                     break;
-                // case Command.SET_RATING:
-                //     handleRating(event.data);
-                //     break;
+                case Command.SET_RATING:
+                    // Heart button in the notification (Android) or a rating from another controller
+                    if (event.data?.type === RatingType.HEART && this.activeAudio) {
+                        const audio = this.activeAudio;
+                        if (event.data.rating) this.favorites.add(audio.id);
+                        else this.favorites.delete(audio.id);
+                        console.log(`🎵 Remote SET_RATING: ${audio.title} favorite=${event.data.rating}`);
+                        MediaControl.updateMetadata({
+                            title: audio.title,
+                            duration: audio.getDuration(),
+                            artist: audio.album,
+                            album: audio.album,
+                            albumTrackCount: audio.albumTrackCount,
+                            trackNumber: audio.trackNumber,
+                            rating: { type: RatingType.HEART, value: this.favorites.has(audio.id) },
+                            artwork: audio.artWork ? { uri: audio.artWork, width: 512, height: 512 } : undefined,
+                        }).catch(error => console.error('Failed to update the rating:', error));
+                    }
+                    break;
             }
         });
 

@@ -2,4 +2,7 @@
 <resources>
   <!-- Name of the notification channel shown in the system notification settings -->
   <string name="expo_media_control_notification_channel_name">Media playback</string>
+  <!-- Favorite (heart) button in the media notification; apps can override these to translate them -->
+  <string name="expo_media_control_add_favorite">Add to favorites</string>
+  <string name="expo_media_control_remove_favorite">Remove from favorites</string>
 </resources>

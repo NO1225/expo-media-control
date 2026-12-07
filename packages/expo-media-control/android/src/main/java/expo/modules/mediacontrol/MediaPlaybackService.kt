@@ -5,10 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
 import androidx.annotation.OptIn
 import androidx.core.content.IntentCompat
+import androidx.media3.common.HeartRating
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Rating
@@ -19,6 +21,7 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionError
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
@@ -34,7 +37,16 @@ object MediaControlCenter {
   /** Application meta-data naming a [MediaLibraryProvider] class to create when the service starts */
   const val LIBRARY_PROVIDER_META_DATA = "expo.modules.mediacontrol.LIBRARY_PROVIDER"
 
+  /** Custom action of the favorite (heart) button */
+  const val TOGGLE_HEART_ACTION = "expo.modules.mediacontrol.TOGGLE_HEART"
+
   private const val TAG = "ExpoMediaControl"
+
+  /** Session command sent by the favorite (heart) button */
+  val toggleHeartCommand = SessionCommand(TOGGLE_HEART_ACTION, Bundle.EMPTY)
+
+  /** Application context, used for the button labels */
+  var appContext: Context? = null
 
   val player: MediaControlPlayer by lazy { MediaControlPlayer() }
 
@@ -123,6 +135,13 @@ object MediaControlCenter {
       createButton(forwardCommand, CommandButton.SLOT_FORWARD)?.let { buttons.add(it) }
     }
 
+    // Favorite button for items with a heart rating (`rating: { type: 'heart' }` in the metadata).
+    // It is a custom button, so the system player shows it in an extra slot after next.
+    val heart = player.heartRating
+    if (heart != null && player.isCapabilityEnabled("setRating")) {
+      buttons.add(createHeartButton(heart))
+    }
+
     // Other explicitly enabled commands go to the overflow (expanded notification / extra slots).
     // Without explicit capabilities the default previous / play-pause / next layout is kept.
     if (capabilities != null) {
@@ -134,6 +153,17 @@ object MediaControlCenter {
       }
     }
     return buttons
+  }
+
+  private fun createHeartButton(isHeart: Boolean): CommandButton {
+    val label = appContext?.getString(
+      if (isHeart) R.string.expo_media_control_remove_favorite else R.string.expo_media_control_add_favorite
+    ) ?: if (isHeart) "Remove from favorites" else "Add to favorites"
+    return CommandButton.Builder(if (isHeart) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
+      .setSessionCommand(toggleHeartCommand)
+      .setDisplayName(label)
+      .setSlots(CommandButton.SLOT_OVERFLOW)
+      .build()
   }
 
   private fun createButton(command: String, slot: Int): CommandButton? {
@@ -207,6 +237,7 @@ class MediaPlaybackService : MediaLibraryService() {
 
   override fun onCreate() {
     super.onCreate()
+    MediaControlCenter.appContext = applicationContext
     MediaControlCenter.getLibraryProvider(this)
 
     val sessionBuilder = MediaLibrarySession.Builder(this, MediaControlCenter.player, SessionCallback())
@@ -319,6 +350,37 @@ class MediaPlaybackService : MediaLibraryService() {
 
     private fun <T : Any> notSupported(): ListenableFuture<LibraryResult<T>> =
       Futures.immediateFuture(LibraryResult.ofError<T>(SessionError.ERROR_NOT_SUPPORTED))
+
+    override fun onConnect(
+      session: MediaSession,
+      controller: MediaSession.ControllerInfo
+    ): MediaSession.ConnectionResult {
+      // Allow the favorite button's custom command for every controller (notification, system UI, ...)
+      val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+        .add(MediaControlCenter.toggleHeartCommand)
+        .build()
+      return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+        .setAvailableSessionCommands(sessionCommands)
+        .build()
+    }
+
+    override fun onCustomCommand(
+      session: MediaSession,
+      controller: MediaSession.ControllerInfo,
+      customCommand: SessionCommand,
+      args: Bundle
+    ): ListenableFuture<SessionResult> {
+      if (customCommand.customAction != MediaControlCenter.TOGGLE_HEART_ACTION) {
+        return super.onCustomCommand(session, controller, customCommand, args)
+      }
+      val player = MediaControlCenter.player
+      val isHeart = !(player.heartRating ?: false)
+      // Flip the button right away; JavaScript confirms (or reverts) with its next updateMetadata()
+      player.setHeartRating(isHeart)
+      MediaControlCenter.refreshMediaButtonPreferences()
+      player.onRatingRequested(HeartRating(isHeart))
+      return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+    }
 
     override fun onSetRating(
       session: MediaSession,
