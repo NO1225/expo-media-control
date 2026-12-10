@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### ✨ Added
+- **Android: favorite (heart) button.** When the metadata has a heart rating (`rating: { type: RatingType.HEART, value }`) and `SET_RATING` is enabled, the notification and the Android 13+ system player show a heart button. A tap flips it and sends a `SET_RATING` event with the new value; the next `updateMetadata()` confirms or reverts it. Items without a heart rating keep the previous layout.
 - **iOS: SVG artwork.** Remote and local artwork can be an SVG file. It is rasterized with SDWebImageSVGCoder to fit 512 × 512 pixels after bitmap decoding fails, so bitmap artwork behaves as before. The iOS pod now depends on `SDWebImage` and `SDWebImageSVGCoder`, which apps using expo-image already include.
 
 ## [2.1.0] - 2026-10-01

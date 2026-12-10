@@ -580,6 +580,27 @@ Starting with Android 13 (API 33), the system renders media notification buttons
 What you **can** control:
 - **Which buttons appear** via `capabilities`, and which ones sit next to play/pause via `compactCapabilities`
 - **Small notification icon** via the `notificationIcon` plugin option
+- **A favorite (heart) button** via a heart rating (see below)
+
+### Favorite Button (Android)
+
+Pass a heart rating in the metadata and keep `Command.SET_RATING` enabled (it is enabled when you omit `capabilities`). The notification and the Android 13+ system player then show a heart button after next, filled when `value` is `true`:
+
+```typescript
+await MediaControl.updateMetadata({
+  title: 'Song Title',
+  artist: 'Artist Name',
+  rating: { type: RatingType.HEART, value: isFavorite },
+});
+
+MediaControl.addListener((event) => {
+  if (event.command === Command.SET_RATING && event.data?.type === 'heart') {
+    // event.data.rating is the new value; save it and send the metadata again
+  }
+});
+```
+
+Tapping the button flips it right away and sends a `SET_RATING` event with the new value. Your next `updateMetadata()` call is the source of truth, so send the saved value back (or the old one to reject the change). Without a heart rating, or with `SET_RATING` left out of `capabilities`, no button is shown. The button's accessibility labels are the `expo_media_control_add_favorite` / `expo_media_control_remove_favorite` string resources, which an app can override to translate them.
 
 ### iOS Control Center Limitations
 

@@ -335,6 +335,17 @@ class MediaControlPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
 
   override fun handleRelease(): ListenableFuture<*> = Futures.immediateVoidFuture()
 
+  /** Heart rating of the current item: null when the item has no heart rating */
+  val heartRating: Boolean?
+    get() = (metadata?.userRating as? HeartRating)?.let { it.isRated && it.isHeart }
+
+  /** Changes the heart rating of the current item (the favorite button updates it optimistically) */
+  fun setHeartRating(isHeart: Boolean) {
+    val current = metadata ?: return
+    metadata = current.buildUpon().setUserRating(HeartRating(isHeart)).build()
+    invalidateState()
+  }
+
   /** Called by the session when a controller sets a rating */
   fun onRatingRequested(rating: Rating) {
     val data: Map<String, Any?> = when (rating) {

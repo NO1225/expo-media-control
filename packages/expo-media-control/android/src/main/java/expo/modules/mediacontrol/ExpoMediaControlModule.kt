@@ -59,6 +59,8 @@ class ExpoMediaControlModule : Module() {
     AsyncFunction("updateMetadata") { metadata: Map<String, Any?> ->
       currentMetadata = metadata
       MediaControlCenter.player.setMetadata(metadata)
+      // The favorite button follows the item's heart rating
+      MediaControlCenter.refreshMediaButtonPreferences()
     }.runOnQueue(Queues.MAIN)
 
     /**
@@ -73,6 +75,7 @@ class ExpoMediaControlModule : Module() {
     AsyncFunction("resetControls") { ->
       currentMetadata = null
       MediaControlCenter.player.reset()
+      MediaControlCenter.refreshMediaButtonPreferences()
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("isEnabled") { ->
