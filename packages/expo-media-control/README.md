@@ -557,6 +557,13 @@ The module supports various artwork sources:
 }
 ```
 
+### SVG artwork (iOS)
+
+On iOS, remote and local artwork can also be an SVG file. Bitmap formats are tried first; an SVG is
+rasterized with [SDWebImageSVGCoder](https://github.com/SDWebImage/SDWebImageSVGCoder) (Apple's
+CoreSVG) to fit 512 × 512 pixels, because the system needs a bitmap for Now Playing artwork.
+Android still needs a bitmap format.
+
 ## ⚠️ Important Notes
 
 ### Artwork Fallback

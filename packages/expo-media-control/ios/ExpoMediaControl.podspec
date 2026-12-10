@@ -19,6 +19,9 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
+  # Expo apps that use expo-image already link both pods; versions follow its pins there.
+  s.dependency 'SDWebImage'
+  s.dependency 'SDWebImageSVGCoder'
 
   # Swift/Objective-C compatibility
   s.pod_target_xcconfig = {
