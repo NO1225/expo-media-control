@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.2.0] - 2026-12-11
 
 ### ✨ Added
 - **Android: favorite (heart) button.** When the metadata has a heart rating (`rating: { type: RatingType.HEART, value }`) and `SET_RATING` is enabled, the notification and the Android 13+ system player show a heart button. A tap flips it and sends a `SET_RATING` event with the new value; the next `updateMetadata()` confirms or reverts it. Items without a heart rating keep the previous layout.
