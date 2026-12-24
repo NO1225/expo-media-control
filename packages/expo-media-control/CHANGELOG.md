@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### ✨ Added
+- **iOS: `ios.manageAudioSession` option.** Set it to `false` in `enableMediaControls()` when your media player manages the `AVAudioSession` itself, as expo-audio does. The module then registers the controls without configuring, activating or deactivating the session. The default is `true`, so existing apps behave as before.
+
 ## [2.2.0] - 2026-12-11
 
 ### ✨ Added

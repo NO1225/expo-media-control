@@ -34,6 +34,11 @@ public class ExpoMediaControlModule: Module {
   
   /// Configuration options for the media controls
   private var controlOptions: [String: Any] = [:]
+
+  /// Whether this module configures, activates and deactivates the shared audio session.
+  /// Read when the controls are enabled and kept until the next enable, so disabling never
+  /// deactivates a session that belongs to the app's player.
+  private var managesAudioSession: Bool = true
   
   /// Whether rating controls are currently available
   private var isRatingEnabled: Bool = false
@@ -74,8 +79,8 @@ public class ExpoMediaControlModule: Module {
     
     /**
      * Enable media controls with specified configuration
-     * Sets up the audio session, registers remote command handlers, and prepares the system
-     * for media control integration
+     * Sets up the audio session (unless `ios.manageAudioSession` is false), registers remote
+     * command handlers, and prepares the system for media control integration
      */
     AsyncFunction("enableMediaControls") { (options: [String: Any]?) in
       return try await self.enableMediaControls(options: options)
@@ -83,7 +88,8 @@ public class ExpoMediaControlModule: Module {
 
     /**
      * Disable media controls and clean up all resources
-     * Removes all remote command handlers, resets audio session, and cleans up state
+     * Removes all remote command handlers, deactivates the audio session if this module manages
+     * it, and cleans up state
      */
     AsyncFunction("disableMediaControls") {
       return try await self.disableMediaControls()
@@ -187,8 +193,17 @@ public class ExpoMediaControlModule: Module {
         enabledCapabilities = nil
       }
       
-      // Configure audio session for playback (this might fail with OSStatus -50)
-      try await configureAudioSession()
+      let iosOptions = options?["ios"] as? [String: Any]
+      managesAudioSession = iosOptions?["manageAudioSession"] as? Bool ?? true
+
+      if managesAudioSession {
+        // Configure audio session for playback (this might fail with OSStatus -50)
+        try await configureAudioSession()
+      } else {
+        await MainActor.run {
+          UIApplication.shared.beginReceivingRemoteControlEvents()
+        }
+      }
       
       // Register remote command handlers on main thread
       await MainActor.run {
@@ -232,13 +247,15 @@ public class ExpoMediaControlModule: Module {
       self?.nowPlayingInfoCenter.nowPlayingInfo = nil
     }
     
-    // Try to deactivate audio session cleanly
-    do {
-      try audioSession.setActive(false, options: .notifyOthersOnDeactivation)
-      print("📱 Audio session deactivated successfully")
-    } catch {
-      print("⚠️ Failed to deactivate audio session: \(error)")
-      // Don't throw - not critical for cleanup
+    if managesAudioSession {
+      // Try to deactivate audio session cleanly
+      do {
+        try audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+        print("📱 Audio session deactivated successfully")
+      } catch {
+        print("⚠️ Failed to deactivate audio session: \(error)")
+        // Don't throw - not critical for cleanup
+      }
     }
     
     // Reset state
