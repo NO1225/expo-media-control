@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ✨ Added
+- **iOS: `ios.manageAudioSession` option.** Set it to `false` in `enableMediaControls()` when your media player manages the `AVAudioSession` itself, as expo-audio does. The module then registers the controls without configuring, activating or deactivating the session. The default is `true`, so existing apps behave as before.
+
 ### 🐛 Fixed
 - **Android: oversized, pixelated favorite (heart) button on Xiaomi HyperOS.** The button now uses its own icons instead of Media3's, sized to match the previous/next buttons of the system player.
 

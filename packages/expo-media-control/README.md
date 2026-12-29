@@ -234,6 +234,7 @@ interface MediaControlOptions {
   compactCapabilities?: Command[];   // Android: commands next to play/pause, in display order (max 3)
   ios?: {
     skipInterval?: number;      // Skip interval in seconds (default: 15)
+    manageAudioSession?: boolean; // false when your player manages the audio session (default: true)
   };
   android?: {
     skipInterval?: number;      // Skip interval in seconds (default: 15)
@@ -668,6 +669,17 @@ If using HTTP artwork URLs on Android 9+, add network security configuration to 
 
 Don't call expo-audio's `player.setActiveForLockScreen()` together with this module. Both create a system media session and notification, and the OS routes lock screen, Bluetooth and car buttons to only one of them - the usual symptom is that some buttons "do nothing". Use this module for the system controls and expo-audio only for playback.
 
+On iOS, expo-audio configures, activates and deactivates the app's shared `AVAudioSession` itself. By default this module does that too, on the main thread, which can block the UI when another app is playing audio and replaces the category and options set with `setAudioModeAsync()`. Turn it off so that only expo-audio manages the session:
+
+```typescript
+await MediaControl.enableMediaControls({
+  capabilities: [Command.PLAY, Command.PAUSE],
+  ios: { manageAudioSession: false },
+});
+```
+
+Your player must then use a category that can own the Now Playing controls and play in the background, for example `setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' })`. The same option fits any other player that manages the audio session.
+
 On Android, expo-audio also creates a plain media session of its own for every player, even without `setActiveForLockScreen()`. Android sends media keys to the session that became active last, so this module re-activates its session when you confirm `PlaybackState.PLAYING` after a remote play. Always report `PLAYING` once your player has really started, and next/previous keep arriving as events.
 
 On Android, expo-audio's docs mention background playback stopping after ~3 minutes without `setActiveForLockScreen()`. That limit comes from the app not running a foreground service; this module's media service runs in the foreground while you report `PlaybackState.PLAYING`, which serves the same purpose. Start playback (and report `PLAYING`) while the app is in the foreground - Android doesn't allow apps to start a foreground service from the background.
@@ -780,6 +792,7 @@ interface MediaControlOptions {
   compactCapabilities?: Command[];   // Android: commands next to play/pause, in display order (max 3)
   ios?: {                           // iOS-specific config
     skipInterval?: number;           // Skip interval in seconds (default: 15)
+    manageAudioSession?: boolean;    // false when your player manages the audio session (default: true)
   };
   android?: {                       // Android-specific config
     skipInterval?: number;           // Skip interval in seconds (default: 15)

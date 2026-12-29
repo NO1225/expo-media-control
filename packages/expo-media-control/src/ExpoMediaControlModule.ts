@@ -249,6 +249,15 @@ function validateMediaControlOptions(
     if (typeof options.ios !== "object") {
       throw new ValidationError("ios must be an object", "ios");
     }
+    if (
+      options.ios?.manageAudioSession !== undefined &&
+      typeof options.ios.manageAudioSession !== "boolean"
+    ) {
+      throw new ValidationError(
+        "ios.manageAudioSession must be a boolean",
+        "ios.manageAudioSession",
+      );
+    }
   }
 
   if (options.android !== undefined) {
@@ -357,6 +366,13 @@ export interface MediaControlOptions {
   compactCapabilities?: Command[];
   ios?: {
     skipInterval?: number;
+    /**
+     * Whether this module configures and activates the shared `AVAudioSession` when controls are
+     * enabled, and deactivates it when they are disabled. Set to `false` when your media player
+     * manages the session itself, as expo-audio does. Changing it takes effect after
+     * `disableMediaControls()`. Defaults to `true`.
+     */
+    manageAudioSession?: boolean;
   };
   android?: {
     skipInterval?: number;

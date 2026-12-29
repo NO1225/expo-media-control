@@ -98,6 +98,25 @@ describe("MediaControl", () => {
     expect(mockNativeModule.enableMediaControls).not.toHaveBeenCalled();
   });
 
+  it("passes ios.manageAudioSession to native", async () => {
+    await MediaControl.enableMediaControls({
+      ios: { manageAudioSession: false },
+    });
+
+    expect(mockNativeModule.enableMediaControls).toHaveBeenCalledWith({
+      ios: { manageAudioSession: false },
+    });
+  });
+
+  it("rejects a non-boolean ios.manageAudioSession", async () => {
+    await expect(
+      MediaControl.enableMediaControls({
+        ios: { manageAudioSession: "false" as unknown as boolean },
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    expect(mockNativeModule.enableMediaControls).not.toHaveBeenCalled();
+  });
+
   it("strips undefined metadata fields before calling native", async () => {
     await MediaControl.updateMetadata({ title: "Song", artist: undefined });
 
