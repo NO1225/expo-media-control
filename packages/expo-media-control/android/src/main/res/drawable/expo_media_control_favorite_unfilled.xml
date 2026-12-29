@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older draw the icon unscaled, so it has the standard 24dp size. Keep the shape in sync with drawable-v31. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:pathData="M48,31.4A13.55,13.55 0 1 1 68,49.6L48,69.6L28,49.6A13.55,13.55 0 1 1 48,31.4Z"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="6"
+        android:strokeLineJoin="round" />
+</vector>

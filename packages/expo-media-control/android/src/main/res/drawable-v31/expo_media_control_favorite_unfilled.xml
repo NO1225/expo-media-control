@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The system scales the icon to its own button size. HyperOS does it from a bitmap, so the icon is large to stay sharp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:pathData="M48,31.4A13.55,13.55 0 1 1 68,49.6L48,69.6L28,49.6A13.55,13.55 0 1 1 48,31.4Z"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="6"
+        android:strokeLineJoin="round" />
+</vector>
