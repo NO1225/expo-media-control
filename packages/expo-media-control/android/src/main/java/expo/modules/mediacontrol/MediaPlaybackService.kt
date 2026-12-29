@@ -160,6 +160,11 @@ object MediaControlCenter {
       if (isHeart) R.string.expo_media_control_remove_favorite else R.string.expo_media_control_add_favorite
     ) ?: if (isHeart) "Remove from favorites" else "Add to favorites"
     return CommandButton.Builder(if (isHeart) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
+      // Media3's own heart fills its 24dp box, which some systems (Xiaomi HyperOS) stretch to twice the size of
+      // the other buttons. Ours has a margin around the heart.
+      .setCustomIconResId(
+        if (isHeart) R.drawable.expo_media_control_favorite_filled else R.drawable.expo_media_control_favorite_unfilled
+      )
       .setSessionCommand(toggleHeartCommand)
       .setDisplayName(label)
       .setSlots(CommandButton.SLOT_OVERFLOW)

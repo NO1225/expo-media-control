@@ -601,7 +601,7 @@ MediaControl.addListener((event) => {
 });
 ```
 
-Tapping the button flips it right away and sends a `SET_RATING` event with the new value. Your next `updateMetadata()` call is the source of truth, so send the saved value back (or the old one to reject the change). Without a heart rating, or with `SET_RATING` left out of `capabilities`, no button is shown. The button's accessibility labels are the `expo_media_control_add_favorite` / `expo_media_control_remove_favorite` string resources, which an app can override to translate them.
+Tapping the button flips it right away and sends a `SET_RATING` event with the new value. Your next `updateMetadata()` call is the source of truth, so send the saved value back (or the old one to reject the change). Without a heart rating, or with `SET_RATING` left out of `capabilities`, no button is shown. The button's accessibility labels are the `expo_media_control_add_favorite` / `expo_media_control_remove_favorite` string resources, which an app can override to translate them. Its icons are the `expo_media_control_favorite_filled` / `expo_media_control_favorite_unfilled` drawables; to use your own, override them in both `drawable` (24dp, Android 11 and older) and `drawable-v31` (a larger size stays sharp on Xiaomi HyperOS).
 
 ### iOS Control Center Limitations
 
